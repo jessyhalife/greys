@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Grey's Anatomy - Calculadora de Tiempo",
-  description: "Descubre cuánto tiempo de tu vida invertiste viendo Grey's Anatomy",
+  title: "Grey's Anatomy - Time Calculator",
+  description: "Discover how much time you've invested watching Grey's Anatomy",
 };
 
 export default function RootLayout({
@@ -23,7 +23,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
