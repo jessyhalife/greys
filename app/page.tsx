@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface Episode {
   id: number;
@@ -41,9 +41,17 @@ export default function Home() {
 
   // User input
   const [watchedAll, setWatchedAll] = useState<boolean | null>(null);
-  const [currentSeason, setCurrentSeason] = useState<number>(1);
-  const [currentEpisode, setCurrentEpisode] = useState<number>(1);
+  const [selectedSeason, setSelectedSeason] = useState<number>(1);
+  const [selectedEpisode, setSelectedEpisode] = useState<number | null>(null);
   const [maxSeasons, setMaxSeasons] = useState<number>(22);
+  const [episodesInSeason, setEpisodesInSeason] = useState<Episode[]>([]);
+
+  useEffect(() => {
+    if (allEpisodes.length > 0 && selectedSeason) {
+      const seasonEpisodes = allEpisodes.filter(ep => ep.season === selectedSeason);
+      setEpisodesInSeason(seasonEpisodes);
+    }
+  }, [selectedSeason, allEpisodes]);
 
   const calculateGreysAnatomyTime = async () => {
     setLoading(true);
@@ -63,7 +71,7 @@ export default function Home() {
       setAllEpisodes(episodes);
       const seasons = Math.max(...episodes.map(ep => ep.season));
       setMaxSeasons(seasons);
-      setCurrentSeason(seasons);
+      setSelectedSeason(seasons);
 
       setShowInfo(show);
 
@@ -107,12 +115,16 @@ export default function Home() {
     }
   };
 
+  const handleEpisodeClick = (episodeNumber: number) => {
+    setSelectedEpisode(episodeNumber);
+  };
+
   const handleCustomCalculation = () => {
-    if (allEpisodes.length === 0) return;
+    if (allEpisodes.length === 0 || selectedEpisode === null) return;
 
     const watchedEpisodes = allEpisodes.filter(ep => {
-      if (ep.season < currentSeason) return true;
-      if (ep.season === currentSeason && ep.number <= currentEpisode) return true;
+      if (ep.season < selectedSeason) return true;
+      if (ep.season === selectedSeason && ep.number <= selectedEpisode) return true;
       return false;
     });
 
@@ -177,41 +189,71 @@ export default function Home() {
             <h3 className="text-2xl font-bold mb-6 text-center">
               Where are you at?
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              <div>
-                <label className="block text-slate-300 mb-2 text-sm font-medium">
-                  Season
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max={maxSeasons}
-                  value={currentSeason}
-                  onChange={(e) => setCurrentSeason(parseInt(e.target.value) || 1)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white text-lg focus:outline-none focus:ring-2 focus:ring-slate-500"
-                />
-              </div>
-              <div>
-                <label className="block text-slate-300 mb-2 text-sm font-medium">
-                  Episode
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  value={currentEpisode}
-                  onChange={(e) => setCurrentEpisode(parseInt(e.target.value) || 1)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white text-lg focus:outline-none focus:ring-2 focus:ring-slate-500"
-                />
-              </div>
-            </div>
-            <div className="flex justify-center">
-              <button
-                onClick={handleCustomCalculation}
-                className="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-8 rounded-lg text-lg transition-colors shadow-lg"
+
+            <div className="mb-6">
+              <label className="block text-slate-300 mb-3 text-sm font-medium">
+                Select Season
+              </label>
+              <select
+                value={selectedSeason}
+                onChange={(e) => {
+                  setSelectedSeason(parseInt(e.target.value));
+                  setSelectedEpisode(null);
+                }}
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white text-lg focus:outline-none focus:ring-2 focus:ring-slate-500"
               >
-                Calculate my time
-              </button>
+                {Array.from({ length: maxSeasons }, (_, i) => i + 1).map(season => (
+                  <option key={season} value={season}>
+                    Season {season}
+                  </option>
+                ))}
+              </select>
             </div>
+
+            <div className="mb-6">
+              <label className="block text-slate-300 mb-3 text-sm font-medium">
+                Select last episode watched (click on an episode)
+              </label>
+              <div className="grid grid-cols-5 sm:grid-cols-7 md:grid-cols-10 gap-2">
+                {episodesInSeason.map((episode) => {
+                  const isSelected = selectedEpisode !== null && episode.number <= selectedEpisode;
+                  return (
+                    <button
+                      key={episode.id}
+                      onClick={() => handleEpisodeClick(episode.number)}
+                      className={`
+                        aspect-square rounded-lg font-semibold text-sm transition-all
+                        ${isSelected
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                          : 'bg-slate-700 hover:bg-slate-600 text-slate-300'
+                        }
+                      `}
+                      title={episode.name}
+                    >
+                      {episode.number}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {selectedEpisode !== null && (
+              <div className="flex flex-col items-center gap-4">
+                <p className="text-slate-300 text-center">
+                  Selected: Season {selectedSeason}, Episode {selectedEpisode}
+                  <br />
+                  <span className="text-sm text-slate-400">
+                    {episodesInSeason.find(ep => ep.number === selectedEpisode)?.name}
+                  </span>
+                </p>
+                <button
+                  onClick={handleCustomCalculation}
+                  className="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-8 rounded-lg text-lg transition-colors shadow-lg"
+                >
+                  Calculate my time
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -299,6 +341,7 @@ export default function Home() {
                     onClick={() => {
                       setWatchedAll(null);
                       setTimeStats(null);
+                      setSelectedEpisode(null);
                     }}
                     className="text-slate-400 hover:text-white underline text-sm transition-colors"
                   >
